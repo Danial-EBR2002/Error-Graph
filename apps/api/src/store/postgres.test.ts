@@ -99,6 +99,21 @@ describe("PostgresIncidentStore", () => {
     expect(read?.values[1]).toBe("some-incident-id");
   });
 
+  it("checks whether the configured project exists", async () => {
+    const pool = new RecordingPool({
+      respond: (text) => (text.includes("FROM projects") ? [{ id: "proj-123" }] : []),
+    });
+    const store = storeWith(pool);
+
+    await expect(store.projectExists("proj-123")).resolves.toBe(true);
+    await expect(store.projectExists("missing-project")).resolves.toBe(false);
+
+    const checks = pool.queries.filter((query) => query.text.includes("FROM projects"));
+    expect(checks).toHaveLength(2);
+    expect(checks[0]?.values).toEqual(["proj-123"]);
+    expect(checks[1]?.values).toEqual(["missing-project"]);
+  });
+
   it("maps connection failures to a generic StorageError without leaking details", async () => {
     const pool = new RecordingPool({
       connectError: new Error("connect ECONNREFUSED 127.0.0.1:5432 password=super-secret"),
