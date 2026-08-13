@@ -1,0 +1,55 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: errorgraph
+      POSTGRES_USER: errorgraph
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-errorgraph-only}
+    volumes:
+      - errorgraph-postgres:/var/lib/postgresql/data
+      - ./docker/postgres/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U errorgraph -d errorgraph"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    environment:
+      HOST: 0.0.0.0
+      PORT: 4000
+      DATABASE_URL: postgres://errorgraph:${POSTGRES_PASSWORD:-local-errorgraph-only}@postgres:5432/errorgraph
+      ERROR_GRAPH_PROJECT_ID: 00000000-0000-4000-8000-000000000001
+      ERROR_GRAPH_INGEST_KEY: ${ERROR_GRAPH_INGEST_KEY:-eg_ingest_local_development}
+      ERROR_GRAPH_READ_KEY: ${ERROR_GRAPH_READ_KEY:-eg_read_local_development}
+      ERROR_GRAPH_ALLOW_DEMO: ${ERROR_GRAPH_ALLOW_DEMO:-true}
+      ERROR_GRAPH_CORS_ORIGINS: ${ERROR_GRAPH_CORS_ORIGINS:-http://localhost:3000}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:4000:4000"
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+      args:
+        VITE_API_URL: http://localhost:4000
+    depends_on: [api]
+    ports:
+      - "127.0.0.1:3000:8080"
+    read_only: true
+    tmpfs: [/var/cache/nginx, /var/run]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  errorgraph-postgres:

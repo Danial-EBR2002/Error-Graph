@@ -1,0 +1,25 @@
+name: Bug report
+description: Report reproducible incorrect behavior
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Observed behavior
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected causal result
+    validations: { required: true }
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Remove credentials, PII, and production telemetry.
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Error Graph version }
+    validations: { required: true }
