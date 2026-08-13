@@ -14,12 +14,13 @@ export function makeShouldPropagate(
 ): (input: RequestInfo | URL, init?: RequestInit) => boolean {
   const allowAll = policy.propagateTo.includes("*");
   const allowed = new Set(policy.propagateTo);
+  const sameOrigin = normalizeOrigin(policy.sameOrigin ?? locationOrigin());
   return (input) => {
-    const url = toUrl(input);
+    const url = toUrl(input, sameOrigin);
     if (!url) return false;
     if (allowAll) return true;
     if (allowed.has(url.origin) || allowed.has(url.host) || allowed.has(url.hostname)) return true;
-    if (policy.propagateSameOrigin && policy.sameOrigin && url.origin === policy.sameOrigin)
+    if (policy.propagateSameOrigin && sameOrigin && url.origin === sameOrigin)
       return true;
     return false;
   };
@@ -45,13 +46,28 @@ export function wrapFetch(options: WrapFetchOptions): typeof fetch {
   return wrapped;
 }
 
-function toUrl(input: RequestInfo | URL): URL | undefined {
+function toUrl(input: RequestInfo | URL, baseOrigin?: string): URL | undefined {
   try {
-    if (typeof input === "string") return new URL(input, "http://localhost");
+    if (typeof input === "string") return new URL(input, baseOrigin ?? "http://localhost");
     if (input instanceof URL) return input;
-    if (typeof input === "object" && "url" in input) return new URL(input.url);
+    if (typeof input === "object" && "url" in input)
+      return new URL(input.url, baseOrigin ?? "http://localhost");
     return undefined;
   } catch {
     return undefined;
   }
+}
+
+function normalizeOrigin(origin: string | undefined): string | undefined {
+  if (!origin) return undefined;
+  try {
+    return new URL(origin).origin;
+  } catch {
+    return undefined;
+  }
+}
+
+function locationOrigin(): string | undefined {
+  const location = (globalThis as { location?: { origin?: string } }).location;
+  return normalizeOrigin(location?.origin);
 }

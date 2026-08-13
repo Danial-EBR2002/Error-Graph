@@ -24,6 +24,7 @@ describe("traceparent propagation policy", () => {
     const should = policy();
     expect(should("https://api.example.com/data")).toBe(true);
     expect(should("https://app.example.com/self")).toBe(true);
+    expect(should("/api/orders")).toBe(true);
     expect(should(new URL("https://api.example.com/x"))).toBe(true);
   });
 
