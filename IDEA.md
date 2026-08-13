@@ -1,0 +1,1 @@
+Error Graph is an open-source debugging platform that reconstructs application failures as causal graphs, tracing errors across frontend, backend, APIs, services, and databases to identify root causes and generate compact context for developers and AI coding agents.
